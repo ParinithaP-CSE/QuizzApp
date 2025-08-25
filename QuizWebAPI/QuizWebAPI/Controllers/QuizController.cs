@@ -1,0 +1,65 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Web.Http;
+using QuizWebAPI.Models;
+
+namespace QuizWebAPI.Controllers
+{
+    public class QuizController : ApiController
+    {
+
+        [HttpGet]
+        [Route("api/Questions")]
+        public HttpResponseMessage GetQuestions()
+        {
+            using (DBModels db = new DBModels())
+            {
+                var qns = db.Questions.Select(x => new
+                {
+                    QnID = x.QnID,
+                    Qn = x.Qn,
+                    ImagName = x.ImageName,
+                    x.Option1,
+                    x.Option2,
+                    x.Option3,
+                    x.Option4
+                })
+                    .OrderBy(y => Guid.NewGuid())
+                    .Take(10)
+                    .ToArray();
+
+                var update = qns.AsEnumerable()
+                    .Select(x => new
+                    {
+                        QnID = x.QnID,
+                        Qn = x.Qn,
+                        ImageName = x.ImagName,
+                        Options =
+                        new string[] { x.Option1, x.Option2, x.Option3,
+                            x.Option4 }
+                    }).ToList();
+
+                return this.Request.CreateResponse(HttpStatusCode.OK, update);
+            }
+        }
+
+
+        [HttpPost]
+        [Route("api/Answers")]
+        public HttpResponseMessage GetAnswers(int[] qIDs)
+        {
+            using (DBModels db = new DBModels())
+            {
+                var res = db.Questions.AsEnumerable().Where(y => qIDs.Contains(y.QnID))
+                    .OrderBy(x => { return Array.IndexOf(qIDs, x.QnID); })
+                    .Select(z => z.Answer)
+                    .ToArray();
+                return this.Request.CreateResponse(HttpStatusCode.OK, res);
+            }
+
+        }
+    }
+}
